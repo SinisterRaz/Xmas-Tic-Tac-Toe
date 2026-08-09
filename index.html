@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Tic-Tac-Toe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(to bottom, #0c2f5e, #1e5a96, #2563eb);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotateZ(360deg);
+            }
+        }
+
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            font-size: 20px;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .header {
+            margin-bottom: 50px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 18px;
+            color: #bfdbfe;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            margin-bottom: 40px;
+            z-index: 10;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #f87171, #4ade80);
+            border: none;
+            border-radius: 10px;
+            font-size: 40px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            color: white;
+            font-weight: bold;
+        }
+
+        .cell:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            transform: scale(1.05);
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status p {
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .status.win {
+            color: #fbbf24;
+        }
+
+        .status.draw {
+            color: #fbbf24;
+        }
+
+        .status.playing {
+            color: #bfdbfe;
+            font-size: 18px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            color: white;
+        }
+
+        button:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            transform: scale(1.05);
+        }
+
+        .btn-new {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎄 Christmas Tic-Tac-Toe 🎄</h1>
+        <p>You are ❌ • AI is ⭕</p>
+    </div>
+
+    <div class="game-container">
+        <div class="status playing" id="status">Your turn!</div>
+        <div class="board" id="board"></div>
+    </div>
+
+    <div class="buttons">
+        <button class="btn-new" onclick="resetGame()">New Game</button>
+    </div>
+
+    <script>
+        let board = Array(9).fill(null);
+        let isXNext = true;
+        let gameOver = false;
+        let winner = null;
+
+        function calculateWinner(squares) {
+            const lines = [
+                [0, 1, 2],
+                [3, 4, 5],
+                [6, 7, 8],
+                [0, 3, 6],
+                [1, 4, 7],
+                [2, 5, 8],
+                [0, 4, 8],
+                [2, 4, 6],
+            ];
+            for (let i = 0; i < lines.length; i++) {
+                const [a, b, c] = lines[i];
+                if (squares[a] && squares[a] === squares[b] && squares[a] === squares[c]) {
+                    return squares[a];
+                }
+            }
+            return null;
+        }
+
+        function createSnowflakes() {
+            for (let i = 0; i < 20; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'snowflake';
+                snowflake.textContent = '❄';
+                snowflake.style.left = Math.random() * 100 + '%';
+                snowflake.style.fontSize = (10 + Math.random() * 15) + 'px';
+                const duration = 8 + Math.random() * 4;
+                const delay = Math.random() * 5;
+                snowflake.style.animation = `fall ${duration}s linear ${delay}s infinite`;
+                document.body.appendChild(snowflake);
+            }
+        }
+
+        function renderBoard() {
+            const boardDiv = document.getElementById('board');
+            boardDiv.innerHTML = '';
+            board.forEach((value, index) => {
+                const cell = document.createElement('button');
+                cell.className = 'cell';
+                cell.textContent = value === 'X' ? '❌' : value === 'O' ? '⭕' : '';
+                cell.onclick = () => handleClick(index);
+                boardDiv.appendChild(cell);
+            });
+        }
+
+        function updateStatus() {
+            const statusDiv = document.getElementById('status');
+            if (winner) {
+                statusDiv.textContent = winner === 'X' ? '🎉 You Won! 🎉' : '❄ AI Won! ❄';
+                statusDiv.className = 'status win';
+            } else if (gameOver) {
+                statusDiv.textContent = '🤝 It\'s a Draw! 🤝';
+                statusDiv.className = 'status draw';
+            } else {
+                statusDiv.textContent = 'Your turn!';
+                statusDiv.className = 'status playing';
+            }
+        }
+
+        function handleClick(index) {
+            if (board[index] !== null || gameOver || winner) return;
+
+            board[index] = 'X';
+            renderBoard();
+
+            const gameWinner = calculateWinner(board);
+            if (gameWinner) {
+                winner = gameWinner;
+                gameOver = true;
+                updateStatus();
+                return;
+            }
+
+            if (board.every(cell => cell !== null)) {
+                gameOver = true;
+                updateStatus();
+                return;
+            }
+
+            setTimeout(() => {
+                const emptySquares = board
+                    .map((val, idx) => (val === null ? idx : null))
+                    .filter(val => val !== null);
+
+                if (emptySquares.length === 0) {
+                    gameOver = true;
+                    updateStatus();
+                    return;
+                }
+
+                const randomIndex = emptySquares[Math.floor(Math.random() * emptySquares.length)];
+                board[randomIndex] = 'O';
+
+                const aiWinner = calculateWinner(board);
+                if (aiWinner) {
+                    winner = aiWinner;
+                    gameOver = true;
+                } else if (board.every(cell => cell !== null)) {
+                    gameOver = true;
+                }
+
+                renderBoard();
+                updateStatus();
+            }, 500);
+        }
+
+        function resetGame() {
+            board = Array(9).fill(null);
+            isXNext = true;
+            gameOver = false;
+            winner = null;
+            renderBoard();
+            updateStatus();
+        }
+
+        // Initialize
+        createSnowflakes();
+        renderBoard();
+        updateStatus();
+    </script>
+</body>
+</html>
